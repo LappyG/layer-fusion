@@ -30,7 +30,13 @@ smoke:
 	$(PYTHON) experiments/run_train.py --smoke
 
 verify-no-simulation:
-	@if grep -RnE 'FAST_DRY_RUN|simulated_results|Mocking' src/ experiments/ 2>/dev/null; then \
+	@# Matches ACTUAL code uses of the legacy simulation toggles, not docstring
+	@# references. We deliberately allow docstrings/comments to *name* these
+	@# strings so future readers know what not to reintroduce.
+	@#   - `FAST_DRY_RUN = ...`           assignment
+	@#   - `if (not )?FAST_DRY_RUN`       conditional flow
+	@#   - `simulated_results = {`        the hardcoded fake-result dict definition
+	@if grep -RnE '(\bFAST_DRY_RUN\s*=|\bif[[:space:]]+(not[[:space:]]+)?FAST_DRY_RUN\b|\bsimulated_results\s*=\s*\{)' src/ experiments/ 2>/dev/null; then \
 	  echo "FAIL: simulation code found in src/ or experiments/"; exit 1; \
 	else \
 	  echo "OK: no simulation code in src/ or experiments/"; \

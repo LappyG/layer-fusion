@@ -1,19 +1,32 @@
-"""Model registry. Phase 2 will populate this.
+"""Model registry. All 8 architectures register themselves at import time.
 
-Every concrete model module registers itself by adding an entry to
-MODEL_REGISTRY at import time. experiments/run_train.py looks up models
-by string name from configs, so adding a new model means:
-  1. Create src/lwff/models/<name>.py with a class that subclasses FusionModel
-  2. Add a line `MODEL_REGISTRY["<name>"] = MyClass` to this file
-  3. Add configs/model/<name>.yaml
+Adding a new model: drop a `<name>.py` here, register the class below, and
+add a `configs/model/<name>.yaml` so `experiments/run_train.py` can find it.
 """
 
 from __future__ import annotations
 
-from .base import Diagnostics, FusionModel
+from .adapter_fusion import LayerAttentionFusionTransformer
+from .base import Diagnostics, FusionModel, masked_mean_pool
+from .cp_triadic import CPTriadicFusion, TensorFusedTransformer
+from .layerdrop import LayerDropTransformer
+from .linear_concat import LinearConcatTransformer
+from .monolithic import MonolithicTransformer
+from .residual_highway import ResidualTensorFusedTransformer
+from .scalearn import ScaLearnTransformer
+from .weighted_pool import WeightedLayerPoolingTransformer
 
-# Populated in Phase 2. Keys are stable identifiers used by configs and result JSONs.
-MODEL_REGISTRY: dict[str, type[FusionModel]] = {}
+# Stable identifiers used by configs and recorded in result JSONs.
+MODEL_REGISTRY: dict[str, type[FusionModel]] = {
+    "monolithic": MonolithicTransformer,
+    "linear_concat": LinearConcatTransformer,
+    "weighted_pool": WeightedLayerPoolingTransformer,
+    "layerdrop": LayerDropTransformer,
+    "scalearn": ScaLearnTransformer,
+    "layer_attention_fusion": LayerAttentionFusionTransformer,
+    "tensor_fused": TensorFusedTransformer,
+    "residual_highway": ResidualTensorFusedTransformer,
+}
 
 
 def get_model_class(name: str) -> type[FusionModel]:
@@ -23,4 +36,19 @@ def get_model_class(name: str) -> type[FusionModel]:
     return MODEL_REGISTRY[name]
 
 
-__all__ = ["Diagnostics", "FusionModel", "MODEL_REGISTRY", "get_model_class"]
+__all__ = [
+    "CPTriadicFusion",
+    "Diagnostics",
+    "FusionModel",
+    "LayerAttentionFusionTransformer",
+    "LayerDropTransformer",
+    "LinearConcatTransformer",
+    "MODEL_REGISTRY",
+    "MonolithicTransformer",
+    "ResidualTensorFusedTransformer",
+    "ScaLearnTransformer",
+    "TensorFusedTransformer",
+    "WeightedLayerPoolingTransformer",
+    "get_model_class",
+    "masked_mean_pool",
+]

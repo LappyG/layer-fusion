@@ -20,6 +20,22 @@ import torch.nn as nn
 Diagnostics = dict[str, torch.Tensor]
 
 
+def masked_mean_pool(x: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
+    """Token-mean-pool over the sequence dim using a binary attention mask.
+
+    x: (B, N, D) hidden states.
+    attention_mask: (B, N) with 1 for valid tokens, 0 for padding.
+    Returns: (B, D) mean over non-padding positions.
+
+    Padding-aware mean is used everywhere instead of CLS pooling so RoBERTa's
+    (non-trained) <s> head does not dominate; matches the legacy notebook.
+    """
+    mask = attention_mask.unsqueeze(-1).to(x.dtype).expand_as(x)
+    summed = (x * mask).sum(dim=1)
+    denom = mask.sum(dim=1).clamp(min=1e-9)
+    return summed / denom
+
+
 class FusionModel(nn.Module, ABC):
     """Abstract base for layer-fusion classifiers built on a HF transformer backbone.
 
