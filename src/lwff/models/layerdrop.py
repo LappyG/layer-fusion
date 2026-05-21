@@ -58,9 +58,11 @@ class LayerDropTransformer(FusionModel):
             def wrapped(hidden_states: torch.Tensor, *args: Any, **kwargs: Any):
                 if model_ref.training and torch.rand((), device=hidden_states.device).item() < model_ref.drop_prob:
                     model_ref._dropped_count += 1
-                    # Pass-through with the tuple shape RobertaLayer.forward returns
-                    # when output_attentions is False (the case during training).
-                    return (hidden_states,)
+                    # Modern transformers' RobertaLayer.forward returns a torch.Tensor
+                    # (not a tuple). Pass-through must match that contract — otherwise
+                    # the encoder assigns a tuple to hidden_states and the next layer
+                    # crashes on `hidden_states.device`.
+                    return hidden_states
                 return orig_forward(hidden_states, *args, **kwargs)
 
             return wrapped
