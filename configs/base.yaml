@@ -1,0 +1,45 @@
+# Base experimental configuration.
+#
+# Defines the contract every run JSON in results/ must satisfy. Model-specific
+# overrides go in configs/model/*.yaml; dataset overrides in configs/glue/*.yaml.
+# experiments/run_train.py merges base + dataset + model + CLI flags into a
+# single resolved config and hashes it to produce results/<git_sha>/<config_hash>/.
+
+# --- Backbone ---
+backbone:
+  name: roberta-base   # or roberta-large
+  cache_dir: null
+
+# --- Training ---
+training:
+  max_epochs: 10
+  early_stop_patience: 3
+  early_stop_metric: dev_accuracy   # use dev_f1 for MRPC, dev_matthews for CoLA when added
+  lr: 2.0e-5          # picked from HP search on seed-0; frozen for seeds 1..4
+  batch_size: 32
+  weight_decay: 0.01
+  warmup_ratio: 0.06
+  grad_clip: 1.0
+  amp_dtype: bfloat16   # A100 native; falls back to fp16 on older GPUs
+  log_every_n_steps: 50
+
+# --- Evaluation ---
+evaluation:
+  cka_num_examples: 2000
+  attn_entropy_batches: 256
+  save_attentions: false   # only flip on for diagnostics runs
+
+# --- HP search grid (applied on seed=0 only, per (model, dataset, backbone)) ---
+hp_grid:
+  lr: [1.0e-5, 2.0e-5, 3.0e-5]
+  batch_size: [16, 32]
+
+# --- Reproducibility ---
+seed: 42
+deterministic: true   # forces torch.backends.cudnn.deterministic=True
+
+# --- Logging ---
+output:
+  results_root: results
+  save_checkpoint: best    # one of: none, last, best
+  save_diagnostics: true

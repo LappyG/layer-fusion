@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lwff"
+version = "0.1.0"
+description = "Layer-Wise Feature Fusion in Transformers: ablation study and Parallel Residual Highway"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Manan Awasthi", email = "mananawasthi02@gmail.com" }]
+license = { text = "MIT" }
+
+dependencies = [
+  "torch>=2.1",
+  "transformers>=4.40",
+  "datasets>=2.18",
+  "evaluate>=0.4",
+  "accelerate>=0.30",
+  "scikit-learn>=1.4",
+  "scipy>=1.11",
+  "numpy>=1.26",
+  "tqdm>=4.66",
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+viz = ["matplotlib>=3.8", "seaborn>=0.13"]
+dev = [
+  "pytest>=8.0",
+  "pytest-xdist>=3.5",
+  "ruff>=0.5",
+  "black>=24.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"
+markers = [
+  "slow: marks tests that require GPU or take >10s",
+  "gpu: requires CUDA",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP"]
+ignore = ["E501"]  # line length handled by black
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
