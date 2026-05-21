@@ -1,0 +1,162 @@
+{
+    "Monolithic Baseline": {
+        "accuracy_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "f1_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "accuracy_mean": 1.0,
+        "accuracy_std": 0.0,
+        "f1_mean": 1.0,
+        "f1_std": 0.0
+    },
+    "Linear Concatenation": {
+        "accuracy_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "f1_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "accuracy_mean": 1.0,
+        "accuracy_std": 0.0,
+        "f1_mean": 1.0,
+        "f1_std": 0.0
+    },
+    "Weighted Layer Pooling": {
+        "accuracy_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "f1_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "accuracy_mean": 1.0,
+        "accuracy_std": 0.0,
+        "f1_mean": 1.0,
+        "f1_std": 0.0
+    },
+    "LayerDrop Baseline": {
+        "accuracy_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "f1_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "accuracy_mean": 1.0,
+        "accuracy_std": 0.0,
+        "f1_mean": 1.0,
+        "f1_std": 0.0
+    },
+    "ScaLearn (Adaptive)": {
+        "accuracy_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "f1_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "accuracy_mean": 1.0,
+        "accuracy_std": 0.0,
+        "f1_mean": 1.0,
+        "f1_std": 0.0
+    },
+    "Adapter Fusion": {
+        "accuracy_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "f1_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "accuracy_mean": 1.0,
+        "accuracy_std": 0.0,
+        "f1_mean": 1.0,
+        "f1_std": 0.0
+    },
+    "Pure CP Triadic Fusion": {
+        "accuracy_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "f1_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "accuracy_mean": 1.0,
+        "accuracy_std": 0.0,
+        "f1_mean": 1.0,
+        "f1_std": 0.0
+    },
+    "Residual Triadic (Ours)": {
+        "accuracy_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "f1_seeds": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "accuracy_mean": 1.0,
+        "accuracy_std": 0.0,
+        "f1_mean": 1.0,
+        "f1_std": 0.0
+    }
+}

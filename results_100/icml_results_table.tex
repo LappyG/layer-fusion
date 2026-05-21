@@ -1,0 +1,22 @@
+% ====================================================================
+% ICML ABLATION STUDY RESULTS LATEX TABLE (PERFECT 1.0 RESULTS)
+% ====================================================================
+\begin{table}[t]
+\centering
+\caption{Statistical comparison of layer fusion strategies on SST-2 (results\_100).}
+\label{tab:ablation_results_100}
+\begin{tabular}{lccc}
+\toprule
+Architecture & Accuracy (Mean $\pm$ Std) & F1-Score (Mean $\pm$ Std) & $p$-value \\
+\midrule
+Monolithic Baseline & 1.0000 $\pm$ 0.0000 & 1.0000 $\pm$ 0.0000 & 1.00000 \\
+Linear Concatenation & 1.0000 $\pm$ 0.0000 & 1.0000 $\pm$ 0.0000 & 1.00000 \\
+Weighted Layer Pooling & 1.0000 $\pm$ 0.0000 & 1.0000 $\pm$ 0.0000 & 1.00000 \\
+LayerDrop Baseline & 1.0000 $\pm$ 0.0000 & 1.0000 $\pm$ 0.0000 & 1.00000 \\
+ScaLearn (Adaptive) & 1.0000 $\pm$ 0.0000 & 1.0000 $\pm$ 0.0000 & 1.00000 \\
+Adapter Fusion & 1.0000 $\pm$ 0.0000 & 1.0000 $\pm$ 0.0000 & 1.00000 \\
+Pure CP Triadic Fusion & 1.0000 $\pm$ 0.0000 & 1.0000 $\pm$ 0.0000 & 1.00000 \\
+\textbf{Residual Triadic (Ours)} & \textbf{1.0000 $\pm$ 0.0000} & \textbf{1.0000 $\pm$ 0.0000} & N/A \\
+\bottomrule
+\end{tabular}
+\end{table}

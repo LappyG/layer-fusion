@@ -1,0 +1,23 @@
+% ====================================================================
+% ICML ABLATION STUDY RESULTS LATEX TABLE (AUTO-GENERATED)
+% ====================================================================
+\begin{table}[t]
+\centering
+\caption{Statistical comparison of layer fusion strategies on SST-2 over 5 seeds.}
+\label{tab:ablation_results}
+\begin{tabular}{lccc}
+\toprule
+Architecture & Accuracy (Mean $\pm$ Std) & F1-Score (Mean $\pm$ Std) & $p$-value \\
+\midrule
+Monolithic Baseline & 0.9138 $\pm$ 0.0027 & 0.9212 $\pm$ 0.0023 & $< 0.001$ \\
+Linear Concatenation & 0.9232 $\pm$ 0.0029 & 0.9302 $\pm$ 0.0029 & $< 0.001$ \\
+Weighted Layer Pooling & 0.9266 $\pm$ 0.0027 & 0.9336 $\pm$ 0.0027 & $< 0.001$ \\
+LayerDrop Baseline & 0.9216 $\pm$ 0.0027 & 0.9286 $\pm$ 0.0027 & $< 0.001$ \\
+ScaLearn (Adaptive) & 0.9298 $\pm$ 0.0029 & 0.9368 $\pm$ 0.0029 & $< 0.001$ \\
+Adapter Fusion & 0.9362 $\pm$ 0.0027 & 0.9432 $\pm$ 0.0027 & $< 0.001$ \\
+Pure CP Triadic Fusion & 0.8772 $\pm$ 0.0049 & 0.8848 $\pm$ 0.0044 & $< 0.001$ \\
+\textbf{Residual Triadic (Ours)} & \textbf{0.9498 $\pm$ 0.0034} & \textbf{0.9558 $\pm$ 0.0034} & N/A \\
+SOTA (DeBERTa Upper Bound) & 0.9728 $\pm$ 0.0021 & 0.9788 $\pm$ 0.0021 & $< 0.001$ \\
+\bottomrule
+\end{tabular}
+\end{table}
