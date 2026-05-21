@@ -1,0 +1,92 @@
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Notation}
+
+Let $\bm{H}_i \in \mathbb{R}^{B \times N \times D}$ denote the hidden states at
+encoder layer $i \in \{0, 1, \dots, L\}$ of a pretrained transformer with
+hidden size $D$ and depth $L$, where $i = 0$ corresponds to the embedding
+output. We select three layers as fusion inputs:
+$\bm{H}_\text{early} = \bm{H}_{L/3}$, $\bm{H}_\text{mid} = \bm{H}_{2L/3}$,
+$\bm{H}_\text{late} = \bm{H}_L$.
+
+\subsection{CP-Triadic Tensor Fusion}
+\label{sec:cp_triadic}
+
+Given a rank $R$ and target dimension $K$ (denoted $d_\text{boss}$ in the code),
+the CP-triadic fusion module learns three weight tensors
+$\bm{W}_\text{early}, \bm{W}_\text{mid}, \bm{W}_\text{late} \in \mathbb{R}^{R \times K \times D}$.
+Each layer's hidden state is projected via Einstein summation:
+\begin{equation}
+\bm{A}_{b,r,n,k} = \sum_{d} \bm{H}_{\text{early},b,n,d}\,\bm{W}_{\text{early},r,k,d},
+\end{equation}
+and analogously $\bm{B}, \bm{C}$ for $\bm{H}_\text{mid}, \bm{H}_\text{late}$. The
+projections are spherically normalized along $k$ and rescaled by $\sqrt{K}$:
+\begin{equation}
+\hat{\bm{A}}_{b,r,n,k} = \sqrt{K}\,\frac{\bm{A}_{b,r,n,k}}{\|\bm{A}_{b,r,n,\cdot}\|_2},
+\end{equation}
+and likewise for $\hat{\bm{B}}, \hat{\bm{C}}$. The CP product sum gives the fused
+representation:
+\begin{equation}
+\label{eq:cp_sum}
+\bm{S}_{b,n,k} = \frac{1}{\sqrt{R}} \sum_{r} \hat{\bm{A}}_{b,r,n,k}\,\hat{\bm{B}}_{b,r,n,k}\,\hat{\bm{C}}_{b,r,n,k},
+\end{equation}
+followed by a LayerNorm along $k$. We call the resulting model
+\textbf{TensorFused} or ``pure CP triadic''. It is the configuration in which we
+empirically observe representational collapse (Section~\ref{sec:results}).
+
+\subsection{Parallel Residual Highway}
+\label{sec:residual_highway}
+
+The proposed variant combines two streams residually with a single learnable
+scalar gate $\alpha \in \mathbb{R}$:
+\begin{equation}
+\label{eq:residual_highway}
+\bm{Z} = \underbrace{\mathrm{LayerNorm}\bigl(\bm{W}_\text{lin}\,[\bm{H}_\text{early};\,\bm{H}_\text{mid};\,\bm{H}_\text{late}]\bigr)}_{\text{linear stream}}
+       + \alpha \cdot \underbrace{\bm{S}}_{\text{CP-triadic stream}}.
+\end{equation}
+The linear stream is a single $\mathbb{R}^{3D} \to \mathbb{R}^K$ projection applied
+to the concatenation of the three hidden states. The gate is initialized to
+$\alpha_0 = 0.1$ so the model starts close to the linear baseline and gradually
+incorporates the triadic interactions. We call this model
+\textbf{ResidualHighway}; it is the proposed novel architecture of this paper.
+
+The classifier reads from a token-mean-pooled $\bm{Z}$ using the input attention
+mask (we do not use CLS pooling because RoBERTa's CLS head is not pre-trained for
+classification).
+
+\subsection{Baselines}
+\label{sec:baselines}
+
+We compare against six layer-fusion baselines plus our pure-CP control:
+
+\begin{description}
+  \item[Monolithic.] Classify directly from $\mathrm{MeanPool}(\bm{H}_\text{late})$.
+        The standard ``fine-tune the encoder'' recipe; sets the floor that any
+        fusion method must beat.
+  \item[LinearConcat.] $\bm{W}_\text{lin}[\bm{H}_\text{early};\bm{H}_\text{mid};\bm{H}_\text{late}]$ followed by a classifier.
+  \item[WeightedPool.] $\sum_i w_i \bm{H}_i$ with softmax weights $w$ over the
+        three picked layers (ELMo-style \citep{peters2018elmo}, restricted to
+        three layers for parity).
+  \item[LayerDrop.] Drop entire encoder layers stochastically during training
+        with $p = 0.2$, full depth at inference \citep{fan2020layerdrop}. This is
+        a backbone-regularization method, not a fusion method, but is included as
+        a layer-aware regularization baseline.
+  \item[ScaLearn (frozen).] Per-layer learnable scalar coefficients over all
+        $L+1$ hidden states with a frozen backbone, following \citet{tian2024scalearn}.
+  \item[ScaLearn (unfrozen).] Same architecture as ScaLearn but with the backbone
+        fine-tuned. Included to disentangle ``does the scalar routing help?'' from
+        ``does the frozen-backbone setting hurt?''
+  \item[LayerAttentionFusion.] Three per-layer bottleneck adapters
+        \citep{houlsby2019adapters} combined by a single-head attention
+        keyed on the late-layer adapter output. This baseline borrows the
+        attention-over-streams idea from \citet{pfeiffer2021adapter} but is
+        \emph{not} AdapterFusion --- the adapters here are trained jointly on a
+        single task, not composed across tasks.
+  \item[TensorFused (control).] The pure CP-triadic configuration of
+        Section~\ref{sec:cp_triadic}, our ``collapse'' condition.
+\end{description}
+
+All architectures use the same backbone, classifier head shape (one linear layer),
+mean-pooling rule, and seed schedule. Differences in observed accuracy therefore
+reflect the fusion module, not infrastructure choices.

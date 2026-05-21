@@ -1,0 +1,54 @@
+\section{Related Work}
+\label{sec:related_work}
+
+\paragraph{Layer-wise feature fusion.}
+\citet{peters2018elmo} introduced the ELMo recipe of softmax-weighted pooling over
+all layer representations of a pretrained encoder, establishing that the
+``which layer to use'' question is itself learnable. \citet{tenney2019bert} showed
+that BERT \citep{devlin2019bert} layers correspond loosely to a pipeline of NLP
+phenomena, motivating the practice of combining representations from multiple
+depths. Subsequent work explored softmax-weighted pooling
+\citep{peters2018elmo}, learnable scalar coefficients per layer
+\citep{tian2024scalearn}, attention-based routing, and stochastic layer dropping
+\citep{fan2020layerdrop}. Our linear-concatenation baseline, ELMo-style weighted
+pooling baseline, and ScaLearn-style frozen-backbone scalar routing baseline are
+all in this family.
+
+\paragraph{Multiplicative tensor fusion.}
+The Tensor Fusion Network \citep{zadeh2017tfn} introduced multiplicative fusion of
+modality embeddings as outer products of feature vectors, allowing the model to
+capture cross-modal interactions. \citet{liu2018lmf} reduced its parameter cost via
+a low-rank CP factorization. The same canonical-polyadic decomposition is a
+standard tool in classical tensor analysis \citep{kolda2009tensor}. Our pure
+CP-triadic fusion variant adapts this multimodal recipe to layer-wise fusion within
+a single transformer; this is the configuration we observe collapses, motivating
+the residual-highway fix.
+
+\paragraph{Representational similarity.}
+Centered Kernel Alignment \citep{kornblith2019cka} has become the standard tool for
+measuring similarity between neural representations. The unbiased $\mathrm{HSIC}_1$
+estimator we use is from \citet{song2012hsic}; \citet{kornblith2019cka} present the
+debiased linear CKA formulation we implement. We explicitly use the unbiased
+estimator rather than the more common biased ``diagonal-zeroed Gram'' shortcut,
+which can over-estimate similarity on small validation samples.
+
+\paragraph{Rank collapse and signal propagation.}
+\citet{dong2021attention} prove that, in the absence of skip connections and MLP
+blocks, the output of stacked pure self-attention layers loses rank doubly
+exponentially in depth. \citet{noci2022signal} extend the signal-propagation
+analysis to standard transformers and connect rank collapse to training stability.
+\citet{ethayarajh2019contextual} measure the geometry of BERT/ELMo/GPT-2 embeddings
+empirically and find substantial anisotropy in upper layers. These results
+collectively motivate our conjecture that multiplicative inter-layer fusion can
+trigger a similar collapse from a different mechanism --- not stacked attention,
+but gradient gating in the CP product. We do not extend their proofs; we describe
+the connection and validate the analogous phenomenon empirically.
+
+\paragraph{Adapter methods.}
+\citet{houlsby2019adapters} introduced bottleneck adapters for parameter-efficient
+transfer learning. \citet{pfeiffer2021adapter} extended this with AdapterFusion, a
+non-destructive composition of \emph{task-specific} adapters. Our
+\texttt{LayerAttentionFusion} baseline borrows the attention-over-adapter-streams
+mechanism but applies it to three per-layer adapters trained jointly on a single
+task; it is therefore \emph{not} AdapterFusion and is named accordingly to avoid
+the attribution error present in earlier drafts of this work.

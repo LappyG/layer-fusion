@@ -9,7 +9,7 @@ SMOKE_MODELS ?= monolithic linear_concat weighted_pool layerdrop scalearn scalea
 SMOKE_BACKBONE ?= roberta-base
 SMOKE_DATASET ?= sst2
 
-.PHONY: help install install-dev test smoke gate lint format clean verify-no-simulation
+.PHONY: help install install-dev test smoke gate lint format clean verify-no-simulation paper-check paper
 
 help:
 	@echo "Targets:"
@@ -19,6 +19,8 @@ help:
 	@echo "  smoke                 1-epoch training smoke for every model (~minutes on CPU)"
 	@echo "  gate                  Run all pre-A100 gates: verify-no-simulation + test + smoke"
 	@echo "  verify-no-simulation  Grep guard: no FAST_DRY_RUN code in src/ or experiments/"
+	@echo "  paper-check           Validate paper structure: sections exist + bib keys defined"
+	@echo "  paper                 Compile paper to PDF (requires pdflatex + bibtex)"
 	@echo "  lint                  Run ruff"
 	@echo "  format                Run black + ruff --fix"
 	@echo "  clean                 Remove __pycache__, .pytest_cache, build artifacts"
@@ -66,3 +68,25 @@ format:
 clean:
 	find . -type d -name __pycache__ -prune -exec rm -rf {} +
 	rm -rf .pytest_cache .ruff_cache .mypy_cache build dist *.egg-info
+
+paper-check:
+	@# Verifies the LaTeX project is self-consistent without needing pdflatex.
+	@# 1. every section referenced by main.tex exists
+	@cd paper && missing=0; \
+	for p in $$(grep -oE 'sections/[a-z_]+' main.tex | sort -u); do \
+	  if [ ! -f $$p.tex ]; then echo "MISSING: paper/$$p.tex"; missing=1; fi; \
+	done; \
+	if [ $$missing -ne 0 ]; then exit 1; fi; \
+	echo "OK: all 8 section files present"
+	@# 2. every \citep/\citet key has a BibTeX entry (tolerates multi-line citations)
+	@$(PYTHON) -c "import re,pathlib,sys; \
+	root=pathlib.Path('paper'); \
+	tex=' '.join(p.read_text() for p in root.glob('sections/*.tex')); \
+	cited={k.strip() for m in re.finditer(r'\\\\cite[a-z]*\\{([^}]+)\\}', tex, re.S) for k in m.group(1).split(',')}; \
+	defined={m.group(1) for m in re.finditer(r'^@[a-zA-Z]+\\{([^,]+),', (root/'references.bib').read_text(), re.M)}; \
+	missing=cited-defined; \
+	sys.exit('UNDEFINED bib keys: '+', '.join(sorted(missing))) if missing else print(f'OK: {len(cited)} citations, all defined in references.bib')"
+
+paper:
+	@command -v pdflatex >/dev/null 2>&1 || { echo "pdflatex not installed. Install MacTeX/TeX Live."; exit 1; }
+	cd paper && pdflatex -interaction=nonstopmode main && bibtex main && pdflatex -interaction=nonstopmode main && pdflatex -interaction=nonstopmode main

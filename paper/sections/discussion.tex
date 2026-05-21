@@ -1,0 +1,40 @@
+\section{Discussion}
+\label{sec:discussion}
+
+% PHASE 3 PLACEHOLDER — the specific discussion points depend on what the
+% Phase 3 experiments actually show. Below is a scaffolding to be edited once
+% the results land. The Limitations section (see LIMITATIONS.md) lists the
+% caveats that should be reflected here in their final form.
+
+\paragraph{What the measurements support.}
+\textbf{TODO after Phase 3:} restate which of the three predictions from
+Section~\ref{sec:validation_strategy} were supported and to what magnitude.
+If any prediction failed, say so plainly and update the conjecture rather than
+the data.
+
+\paragraph{What the measurements do not address.}
+The theoretical motivation in Section~\ref{sec:theoretical_motivation} is a
+conjecture; even if all three empirical predictions hold, this is consistent
+evidence for the mechanism, not a proof of it. We do not rule out alternative
+explanations for the observed collapse in pure CP-triadic fusion.
+
+\paragraph{Scope of the proposed fix.}
+The Parallel Residual Highway is designed for the specific case where the
+fusion module multiplies projections of several hidden states. We make no
+claim that this design transfers to other multiplicative architectures
+(e.g.\ gated linear units, mixture-of-experts routing) without further
+empirical validation.
+
+\paragraph{Relation to other layer-fusion methods.}
+\textbf{TODO:} compare the magnitude of the Residual Highway gain against the
+strongest non-multiplicative fusion baseline (LinearConcat or WeightedPool).
+If the gain over those baselines is small, the contribution of this paper is
+\emph{not} the absolute number on GLUE --- it is the explanation of why the
+multiplicative fusion alternative collapses and how to recover it. Be honest
+about this in the final discussion.
+
+\paragraph{Reproducibility.}
+All training scripts, configs, and seed-by-seed JSON records are released. The
+aggregation script enforces a hard provenance check on every run record; any
+result reported in this paper has a corresponding \texttt{results/<sha>/<hash>/run.json}
+file whose contents (and the git commit they were trained at) are inspectable.

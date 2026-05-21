@@ -1,0 +1,20 @@
+\begin{abstract}
+Fusing hidden representations from multiple layers of a pretrained transformer is a
+common recipe for downstream classification. Multiplicative fusion via low-rank
+canonical-polyadic (CP) tensor products is an attractive design choice because it
+captures interactions between layers, but we observe that the pure CP-triadic variant
+exhibits \emph{representational collapse}: the chosen early, mid, and late hidden
+states become near-colinear under standard fine-tuning, as measured by debiased
+Centered Kernel Alignment (CKA) \citep{kornblith2019cka}. We hypothesize that this
+collapse arises because the multiplicative gradient is gated by the alignment of the
+other layers' projections, creating a vanishing-gradient regime that the optimizer
+escapes only by forcing layers into mutual alignment. We propose a
+\emph{Parallel Residual Highway} variant in which a learnable scalar gate combines
+the CP-triadic stream with a parallel linear-concatenation pathway, providing an
+alignment-independent gradient signal to the backbone. We benchmark eight layer-fusion
+architectures across five GLUE tasks with two RoBERTa backbones \citep{liu2019roberta}
+and five seeds, reporting paired-bootstrap significance with Holm--Bonferroni
+correction. We frame the collapse mechanism as an empirical conjecture grounded in
+related signal-propagation results \citep{dong2021attention, noci2022signal} rather
+than as a formal theorem.
+\end{abstract}

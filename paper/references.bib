@@ -1,23 +1,189 @@
-% Phase 1 placeholder — full BibTeX entries land in Phase 4.
-% Tracks every citation the paper will need. Do not add a citation to the paper
-% draft without a corresponding entry here.
+% LWFF — BibTeX bibliography.
 %
-% Planned entries (per fix plan Phase 4):
-%   vaswani2017attention   — Attention Is All You Need
-%   devlin2019bert         — BERT
-%   liu2019roberta         — RoBERTa
-%   wang2019glue           — GLUE benchmark
-%   kornblith2019cka       — Similarity of Neural Network Representations Revisited (CKA)
-%   song2012hsic           — Feature Selection via HSIC (unbiased HSIC1 estimator)
-%   fan2020layerdrop       — Reducing Transformer Depth on Demand with Structured Dropout
-%   houlsby2019adapters    — Parameter-Efficient Transfer Learning for NLP
-%   pfeiffer2021adapter    — AdapterFusion: Non-Destructive Task Composition
-%   tian2024scalearn       — ScaLearn: Simple Highly-Parameter-Efficient Task Transfer
-%   peters2018elmo         — Deep contextualized word representations (weighted layer pooling)
-%   tenney2019bert         — BERT Rediscovers the Classical NLP Pipeline (layer probing)
-%   zadeh2017tfn           — Tensor Fusion Network for Multimodal Sentiment Analysis
-%   liu2018lmf             — Efficient Low-rank Multimodal Fusion with Modality-Specific Factors
-%   kolda2009tensor        — Tensor Decompositions and Applications (CP/Tucker survey)
-%   dong2021attention      — Attention is Not All You Need: Pure Attention Loses Rank
-%   noci2022signal         — Signal Propagation in Transformers
-%   ethayarajh2019contextual — How Contextual are Contextualized Word Representations?
+% Verify each entry against the canonical source (arXiv, DBLP, ACL Anthology, OpenReview)
+% before final submission — pages, DOIs, and venue names occasionally shift between the
+% arXiv version and the camera-ready. The fields below are accurate as of authorship to
+% the best of the author's knowledge; entries flagged with a TODO comment need primary-
+% source confirmation.
+
+% ============================================================================
+% Transformers, encoders, GLUE
+% ============================================================================
+
+@inproceedings{vaswani2017attention,
+  title     = {Attention Is All You Need},
+  author    = {Vaswani, Ashish and Shazeer, Noam and Parmar, Niki and
+               Uszkoreit, Jakob and Jones, Llion and Gomez, Aidan N. and
+               Kaiser, {\L}ukasz and Polosukhin, Illia},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2017},
+}
+
+@inproceedings{devlin2019bert,
+  title     = {{BERT}: Pre-training of Deep Bidirectional Transformers for Language Understanding},
+  author    = {Devlin, Jacob and Chang, Ming-Wei and Lee, Kenton and Toutanova, Kristina},
+  booktitle = {Proceedings of the 2019 Conference of the North American Chapter of the
+               Association for Computational Linguistics (NAACL-HLT)},
+  year      = {2019},
+}
+
+@article{liu2019roberta,
+  title   = {{RoBERTa}: A Robustly Optimized {BERT} Pretraining Approach},
+  author  = {Liu, Yinhan and Ott, Myle and Goyal, Naman and Du, Jingfei and
+             Joshi, Mandar and Chen, Danqi and Levy, Omer and Lewis, Mike and
+             Zettlemoyer, Luke and Stoyanov, Veselin},
+  journal = {arXiv preprint arXiv:1907.11692},
+  year    = {2019},
+}
+
+@inproceedings{wang2019glue,
+  title     = {{GLUE}: A Multi-Task Benchmark and Analysis Platform for Natural Language Understanding},
+  author    = {Wang, Alex and Singh, Amanpreet and Michael, Julian and Hill, Felix and
+               Levy, Omer and Bowman, Samuel R.},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2019},
+}
+
+% ============================================================================
+% Representation similarity (CKA, HSIC)
+% ============================================================================
+
+@inproceedings{kornblith2019cka,
+  title     = {Similarity of Neural Network Representations Revisited},
+  author    = {Kornblith, Simon and Norouzi, Mohammad and Lee, Honglak and Hinton, Geoffrey},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2019},
+}
+
+@article{song2012hsic,
+  title   = {Feature Selection via Dependence Maximization},
+  author  = {Song, Le and Smola, Alex and Gretton, Arthur and Bedo, Justin and Borgwardt, Karsten},
+  journal = {Journal of Machine Learning Research (JMLR)},
+  year    = {2012},
+  volume  = {13},
+  pages   = {1393--1434},
+}
+
+% ============================================================================
+% Layer fusion, weighted layer pooling, layer probing
+% ============================================================================
+
+@inproceedings{peters2018elmo,
+  title     = {Deep Contextualized Word Representations},
+  author    = {Peters, Matthew E. and Neumann, Mark and Iyyer, Mohit and Gardner, Matt and
+               Clark, Christopher and Lee, Kenton and Zettlemoyer, Luke},
+  booktitle = {Proceedings of the 2018 Conference of the North American Chapter of the
+               Association for Computational Linguistics (NAACL-HLT)},
+  year      = {2018},
+}
+
+@inproceedings{tenney2019bert,
+  title     = {{BERT} Rediscovers the Classical {NLP} Pipeline},
+  author    = {Tenney, Ian and Das, Dipanjan and Pavlick, Ellie},
+  booktitle = {Proceedings of the 57th Annual Meeting of the Association for Computational
+               Linguistics (ACL)},
+  year      = {2019},
+}
+
+% ============================================================================
+% Tensor fusion / decomposition
+% ============================================================================
+
+@inproceedings{zadeh2017tfn,
+  title     = {Tensor Fusion Network for Multimodal Sentiment Analysis},
+  author    = {Zadeh, Amir and Chen, Minghai and Poria, Soujanya and Cambria, Erik and
+               Morency, Louis-Philippe},
+  booktitle = {Proceedings of the 2017 Conference on Empirical Methods in Natural Language
+               Processing (EMNLP)},
+  year      = {2017},
+}
+
+@inproceedings{liu2018lmf,
+  title     = {Efficient Low-rank Multimodal Fusion with Modality-Specific Factors},
+  author    = {Liu, Zhun and Shen, Ying and Bharadhwaj Lakshminarasimhan, Varun and
+               Liang, Paul Pu and Zadeh, Amir and Morency, Louis-Philippe},
+  booktitle = {Proceedings of the 56th Annual Meeting of the Association for Computational
+               Linguistics (ACL)},
+  year      = {2018},
+}
+
+@article{kolda2009tensor,
+  title   = {Tensor Decompositions and Applications},
+  author  = {Kolda, Tamara G. and Bader, Brett W.},
+  journal = {SIAM Review},
+  year    = {2009},
+  volume  = {51},
+  number  = {3},
+  pages   = {455--500},
+}
+
+% ============================================================================
+% Layer reduction / structured dropout
+% ============================================================================
+
+@inproceedings{fan2020layerdrop,
+  title     = {Reducing Transformer Depth on Demand with Structured Dropout},
+  author    = {Fan, Angela and Grave, Edouard and Joulin, Armand},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2020},
+}
+
+% ============================================================================
+% Adapters
+% ============================================================================
+
+@inproceedings{houlsby2019adapters,
+  title     = {Parameter-Efficient Transfer Learning for {NLP}},
+  author    = {Houlsby, Neil and Giurgiu, Andrei and Jastrzebski, Stanislaw and Morrone, Bruna and
+               de Laroussilhe, Quentin and Gesmundo, Andrea and Attariyan, Mona and Gelly, Sylvain},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2019},
+}
+
+@inproceedings{pfeiffer2021adapter,
+  title     = {{AdapterFusion}: Non-Destructive Task Composition for Transfer Learning},
+  author    = {Pfeiffer, Jonas and Kamath, Aishwarya and R{\"u}ckl{\'e}, Andreas and Cho, Kyunghyun and
+               Gurevych, Iryna},
+  booktitle = {Proceedings of the 16th Conference of the European Chapter of the Association for
+               Computational Linguistics (EACL)},
+  year      = {2021},
+}
+
+% TODO: verify Tian et al. 2024 ScaLearn against primary source before submission.
+% Author list, exact venue, and year should be confirmed (TMLR vs arXiv version).
+@article{tian2024scalearn,
+  title   = {{ScaLearn}: Simple and Highly Parameter-Efficient Task Transfer by Learning to Scale},
+  author  = {Tian, Markus Frohmann and others},
+  journal = {Transactions on Machine Learning Research (TMLR)},
+  year    = {2024},
+  note    = {TODO: verify author list and exact venue against primary source},
+}
+
+% ============================================================================
+% Representational collapse, rank, signal propagation
+% (grounds the "Theoretical Motivation" section)
+% ============================================================================
+
+@inproceedings{dong2021attention,
+  title     = {Attention Is Not All You Need: Pure Attention Loses Rank Doubly Exponentially with Depth},
+  author    = {Dong, Yihe and Cordonnier, Jean-Baptiste and Loukas, Andreas},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  year      = {2021},
+}
+
+@inproceedings{noci2022signal,
+  title     = {Signal Propagation in Transformers: Theoretical Perspectives and the Role of Rank Collapse},
+  author    = {Noci, Lorenzo and Anagnostidis, Sotiris and Biggio, Luca and Orvieto, Antonio and
+               Singh, Sidak Pal and Lucchi, Aurelien},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2022},
+}
+
+@inproceedings{ethayarajh2019contextual,
+  title     = {How Contextual are Contextualized Word Representations? Comparing the Geometry of {BERT},
+               {ELMo}, and {GPT-2} Embeddings},
+  author    = {Ethayarajh, Kawin},
+  booktitle = {Proceedings of the 2019 Conference on Empirical Methods in Natural Language Processing
+               and the 9th International Joint Conference on Natural Language Processing (EMNLP-IJCNLP)},
+  year      = {2019},
+}

@@ -1,0 +1,100 @@
+\section{Theoretical Motivation}
+\label{sec:theoretical_motivation}
+
+This section is deliberately titled \emph{motivation}, not \emph{proof}. We
+describe an informal argument for why CP-triadic fusion is at risk of
+representational collapse, connect it to known signal-propagation results in the
+transformer literature, and outline the empirical validation strategy. None of
+what follows is a closed-form theorem; the conjecture stands or falls on the
+measurements in Section~\ref{sec:results}.
+
+\subsection{The Collapse Conjecture}
+\label{sec:collapse_conjecture}
+
+\paragraph{Setup.} Consider the CP product of Equation~\eqref{eq:cp_sum}. The
+backpropagated gradient of $\bm{S}_{b,n,k}$ with respect to one layer's
+spherically-normalized projection (here we take $\hat{\bm{A}}$ without loss of
+generality) is
+\begin{equation}
+\label{eq:cp_grad}
+\frac{\partial \bm{S}_{b,n,k}}{\partial \hat{\bm{A}}_{b,r,n,k}}
+  = \frac{1}{\sqrt{R}}\,\hat{\bm{B}}_{b,r,n,k}\,\hat{\bm{C}}_{b,r,n,k}.
+\end{equation}
+
+\paragraph{Conjecture.}
+If the three projections $\hat{\bm{A}}, \hat{\bm{B}}, \hat{\bm{C}}$ are
+initialized as approximately independent random vectors on the sphere
+$\mathbb{S}^{K-1}$, then the elementwise product
+$\hat{\bm{B}} \odot \hat{\bm{C}}$ has small magnitude for large $K$.
+Consequently, Equation~\eqref{eq:cp_grad} is small, and the only escape route
+available to gradient descent is for the optimizer to drive $\hat{\bm{A}},
+\hat{\bm{B}}, \hat{\bm{C}}$ into mutual alignment so that the elementwise
+product is large in the same direction as the upstream loss gradient. This
+alignment, propagated back through the linear projections, drives the
+underlying transformer hidden states $\bm{H}_\text{early}, \bm{H}_\text{mid},
+\bm{H}_\text{late}$ toward high CKA --- the observed collapse.
+
+\paragraph{What is missing.} We have \emph{not} established the following,
+each of which would be required for a rigorous theorem:
+(i) the random-initialization assumption on $\hat{\bm{A}}, \hat{\bm{B}},
+\hat{\bm{C}}$ is not preserved exactly during training because the projections
+$\bm{W}$ are jointly optimized; (ii) the precise concentration bound under
+spherical normalization and the rescaling by $\sqrt{K}$ has not been derived
+in closed form; (iii) the claim that aligning the projections is the
+\emph{only} escape route ignores other possible optimization paths (e.g.\ trivial
+solutions where one of the streams degenerates). We list these as open
+problems and lean on empirical validation in place of a theorem.
+
+\subsection{Connection to Existing Rank-Collapse Results}
+\label{sec:connection_to_rank_collapse}
+
+A related but distinct phenomenon has been studied in transformer
+self-attention. \citet{dong2021attention} prove that the output of stacked pure
+self-attention layers (without skip connections or MLPs) converges to a
+rank-one matrix doubly exponentially in depth. \citet{noci2022signal} extend
+the signal-propagation framework to standard transformers and identify
+conditions under which rank collapse is mitigated by skip connections and
+LayerNorm. \citet{ethayarajh2019contextual} empirically measure substantial
+anisotropy in the upper layers of contextual embedding models.
+
+Our conjectured collapse is mechanistically different from the
+\citet{dong2021attention} result --- it arises from \emph{multiplicative
+gating} in the CP product, not from stacked attention without skip connections
+--- but the high-level pattern is the same: a representation pathway lacking an
+alignment-independent gradient signal degenerates to a rank-deficient
+configuration. The Parallel Residual Highway introduces exactly such a signal
+(the linear stream of Equation~\eqref{eq:residual_highway}), and the empirical
+prediction is that this is enough to preserve representational diversity.
+
+\subsection{Empirical Validation Strategy}
+\label{sec:validation_strategy}
+
+The conjecture above makes three falsifiable predictions:
+
+\begin{enumerate}
+  \item \textbf{High inter-layer CKA in pure CP-triadic fusion.} If the
+        collapse mechanism holds, the trained CP-triadic backbone's $\bm{H}_\text{early},
+        \bm{H}_\text{mid}, \bm{H}_\text{late}$ should have pairwise debiased
+        CKA \citep{kornblith2019cka} close to 1, substantially higher than
+        the same backbone trained under any other fusion architecture.
+  \item \textbf{Lower CKA in Parallel Residual Highway.} The same backbone
+        trained under the Residual Highway fusion should have pairwise CKA
+        meaningfully below the pure-CP value, comparable to other non-multiplicative
+        baselines.
+  \item \textbf{Rank-deficient CP weights.} The trained $\bm{W}_\text{early},
+        \bm{W}_\text{mid}, \bm{W}_\text{late}$ matrices in the pure-CP model
+        should exhibit rapidly decaying singular spectra (low effective rank),
+        whereas the same factors in the Residual Highway model should preserve
+        more singular mass.
+\end{enumerate}
+
+Each prediction is measured on real trained checkpoints in
+Section~\ref{sec:results}, not on randomly-initialized weights. The legacy
+implementation of this study generated all such measurements from
+\texttt{torch.randn} mocks; we explicitly avoid that here.
+
+Auxiliary diagnostics include self-attention entropy
+\citep{ethayarajh2019contextual} per layer (lower entropy correlates with
+collapsed, low-rank attention distributions) and the trajectory of the gate
+parameter $\alpha$ during training (whether the model uses the triadic stream
+at all is itself informative).

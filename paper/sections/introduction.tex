@@ -1,0 +1,53 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Pretrained transformer encoders \citep{vaswani2017attention, devlin2019bert,
+liu2019roberta} build hierarchical representations across their depth. A consistent
+empirical finding is that different layers capture qualitatively different
+information: lower layers carry more surface-level phonological and syntactic signal,
+middle layers reflect syntactic structure, and upper layers track task-relevant
+semantics \citep{tenney2019bert, ethayarajh2019contextual}. When the downstream task
+is sensitive to a mixture of these levels, fusing multiple layer representations can
+outperform classifying from the final layer alone \citep{peters2018elmo}.
+
+Multiplicative fusion --- in particular the canonical-polyadic (CP) triadic tensor
+product \citep{kolda2009tensor, zadeh2017tfn, liu2018lmf} --- is appealing because it
+explicitly models interactions across layer dimensions rather than averaging them
+linearly. We empirically observe, however, that the natural ``pure CP-triadic''
+implementation exhibits \emph{representational collapse}: the early, mid, and late
+hidden states selected for fusion become near-colinear under standard fine-tuning,
+as measured by debiased CKA \citep{kornblith2019cka}. This collapse erases the
+hierarchical information the fusion was supposed to combine.
+
+Our contributions are:
+
+\begin{enumerate}
+  \item \textbf{Empirical characterization.} We measure representational collapse in
+        pure CP-triadic fusion across five GLUE tasks
+        \citep{wang2019glue} and two RoBERTa backbones, using debiased CKA, SVD spectra
+        of trained CP factors, and self-attention entropy. (Section~\ref{sec:results}.)
+  \item \textbf{A conjecture on the mechanism.} We argue that multiplicative gating
+        creates a vanishing-gradient regime which the optimizer escapes only by
+        aligning layers, and connect this argument to existing signal-propagation
+        and rank-collapse results in the transformer literature
+        \citep{dong2021attention, noci2022signal}. The argument is presented as a
+        conjecture validated empirically, not as a formal theorem
+        (Section~\ref{sec:theoretical_motivation}).
+  \item \textbf{A simple fix.} We propose \emph{Parallel Residual Highway Tensor
+        Fusion}: a learnable scalar gate combines the CP-triadic stream with a
+        parallel linear-concatenation pathway. The linear stream provides an
+        alignment-independent gradient signal to the backbone, removing the optimizer
+        pressure that drives collapse (Section~\ref{sec:methods}).
+  \item \textbf{Statistically rigorous comparison.} We compare our method against
+        seven baselines (monolithic, linear concatenation, ELMo-style weighted
+        pooling, LayerDrop \citep{fan2020layerdrop}, ScaLearn-style frozen-backbone
+        scalar routing \citep{tian2024scalearn}, a layer-attention-fusion variant
+        related to AdapterFusion \citep{pfeiffer2021adapter}, and pure CP-triadic
+        fusion) using paired-bootstrap significance tests with Holm--Bonferroni
+        correction (Section~\ref{sec:experiments}).
+\end{enumerate}
+
+The work is deliberately framed as an empirical study with conjectural motivation.
+We do not present a closed-form proof of the collapse mechanism --- attempts in that
+direction were felt to be brittle on the level of rigor needed for a publishable
+theorem. See \texttt{LIMITATIONS.md} for an explicit list of caveats.

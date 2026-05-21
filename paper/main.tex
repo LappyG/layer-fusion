@@ -1,0 +1,48 @@
+% LWFF — Layer-Wise Feature Fusion in Transformers
+% Main LaTeX file. Uses a neutral article class so this compiles standalone;
+% swap in the venue's .sty (neurips, icml, acl) at submission time.
+
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{natbib}
+
+\title{Parallel Residual Highway Tensor Fusion:\\
+       An Empirical Study of Representational Collapse in Layer-Wise Feature Fusion}
+\author{Manan Awasthi\\
+        \texttt{mananawasthi02@gmail.com}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\input{sections/abstract}
+
+\input{sections/introduction}
+
+\input{sections/related_work}
+
+\input{sections/methods}
+
+\input{sections/theoretical_motivation}
+
+\input{sections/experiments}
+
+\input{sections/results}
+
+\input{sections/discussion}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
