@@ -1,0 +1,8 @@
+# QNLI: question/answer entailment from SQuAD. 105k train / 5.5k dev.
+dataset: qnli
+num_classes: 2
+early_stop_metric: accuracy
+max_length: 128
+batch_size: 32
+lr: 2.0e-5
+max_epochs: 5    # larger dataset converges faster than SST-2

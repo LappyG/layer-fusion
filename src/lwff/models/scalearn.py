@@ -29,6 +29,8 @@ from .base import Diagnostics, FusionModel, masked_mean_pool
 
 
 class ScaLearnTransformer(FusionModel):
+    """Faithful ScaLearn: frozen backbone, only L+1 scalar coefficients + classifier train."""
+
     def __init__(
         self,
         backbone: nn.Module,
@@ -67,3 +69,16 @@ class ScaLearnTransformer(FusionModel):
             "h_late": all_hidden[l],
             "layer_coefficients": self.layer_coefficients.detach(),
         }
+
+
+class ScaLearnUnfrozenTransformer(ScaLearnTransformer):
+    """ScaLearn with the backbone left trainable.
+
+    Not the original Tian 2024 setup — we include this as a parity baseline so the
+    table can disentangle "ScaLearn's gain comes from layer coefficients" from
+    "ScaLearn's gain is lost compared to full fine-tuning". Same architecture,
+    same diagnostics, only `freeze_backbone=False`.
+    """
+
+    def __init__(self, backbone: nn.Module, num_classes: int = 2) -> None:
+        super().__init__(backbone, num_classes=num_classes, freeze_backbone=False)

@@ -27,20 +27,24 @@ import argparse
 import dataclasses
 import hashlib
 import json
-import os
 import subprocess
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 import torch
+import yaml
 from transformers import AutoModel
 
 from lwff.data.glue import GLUE_NUM_CLASSES, build_glue_loaders
 from lwff.models import get_model_class
 from lwff.train.loop import TrainConfig, train_one_run
 from lwff.train.seed import set_seed
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+CONFIGS_DIR = REPO_ROOT / "configs"
 
 
 def _git_sha() -> str:
@@ -64,43 +68,100 @@ def _build_model(model_name: str, backbone_name: str, num_classes: int, model_kw
     return cls(backbone, num_classes=num_classes, **model_kwargs)
 
 
+def _load_yaml(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        return {}
+    with path.open() as f:
+        return yaml.safe_load(f) or {}
+
+
+def _resolve_hyperparameters(args: argparse.Namespace) -> dict[str, Any]:
+    """Merge CLI > model.yaml > dataset.yaml > base.yaml → single resolved dict.
+
+    CLI values that the user did not pass come in as None (the argparse defaults
+    are intentionally None). Values explicitly typed on the command line take
+    precedence over any YAML file. YAML is skipped entirely under --smoke so
+    `make smoke` can run with no config files present.
+    """
+    if args.smoke:
+        return {
+            "lr": args.lr if args.lr is not None else 2.0e-5,
+            "batch_size": args.batch_size if args.batch_size is not None else 32,
+            "max_epochs": 1,
+            "max_length": args.max_length if args.max_length is not None else 128,
+            "early_stop_patience": 3,
+            "early_stop_metric": "accuracy",
+            "model_kwargs": {},
+        }
+
+    base = _load_yaml(CONFIGS_DIR / "base.yaml")
+    ds_yaml = _load_yaml(CONFIGS_DIR / "glue" / f"{args.dataset}.yaml")
+    md_yaml = _load_yaml(CONFIGS_DIR / "model" / f"{args.model}.yaml")
+    base_training = base.get("training", {}) if isinstance(base, dict) else {}
+
+    def pick(name: str, default: Any) -> Any:
+        cli_val = getattr(args, name.replace("-", "_"), None)
+        if cli_val is not None:
+            return cli_val
+        # model YAML overrides dataset YAML overrides base
+        for src in (md_yaml, ds_yaml, base_training):
+            if name in src:
+                return src[name]
+        return default
+
+    return {
+        "lr": float(pick("lr", 2.0e-5)),
+        "batch_size": int(pick("batch_size", 32)),
+        "max_epochs": int(pick("max_epochs", 10)),
+        "max_length": int(pick("max_length", 128)),
+        "early_stop_patience": int(pick("early_stop_patience", 3)),
+        "early_stop_metric": str(pick("early_stop_metric", "accuracy")),
+        "model_kwargs": dict(md_yaml.get("model_kwargs", {})),
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Train one (model, dataset, seed) cell.")
     parser.add_argument("--model", required=True, help="Model name from MODEL_REGISTRY")
-    parser.add_argument("--dataset", required=True, help="sst2|mrpc|qnli|rte|mnli|mnli_mm")
+    parser.add_argument(
+        "--dataset",
+        default="sst2",
+        help="sst2|mrpc|qnli|rte|mnli|mnli_mm (smoke uses sst2 by default)",
+    )
     parser.add_argument("--backbone", default="roberta-base")
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--lr", type=float, default=2.0e-5)
-    parser.add_argument("--batch-size", type=int, default=32)
-    parser.add_argument("--max-epochs", type=int, default=10)
-    parser.add_argument("--early-stop-patience", type=int, default=3)
-    parser.add_argument("--early-stop-metric", default="accuracy")
-    parser.add_argument("--max-length", type=int, default=128)
+    # All HP-overriding CLI flags default to None so the YAML loader can tell
+    # whether the user explicitly set them.
+    parser.add_argument("--lr", type=float, default=None)
+    parser.add_argument("--batch-size", type=int, default=None)
+    parser.add_argument("--max-epochs", type=int, default=None)
+    parser.add_argument("--early-stop-patience", type=int, default=None)
+    parser.add_argument("--early-stop-metric", default=None)
+    parser.add_argument("--max-length", type=int, default=None)
     parser.add_argument("--results-root", default="results")
     parser.add_argument(
         "--smoke",
         action="store_true",
-        help="1 epoch on 100 train / 100 dev examples for fast verification.",
+        help="1 epoch on 100 train / 100 dev examples; no YAML loading.",
     )
     args = parser.parse_args(argv)
 
     set_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    hp = _resolve_hyperparameters(args)
 
-    # Smoke mode: tiny subset, 1 epoch, no early stopping
     subset_train = 100 if args.smoke else None
     subset_dev = 100 if args.smoke else None
-    max_epochs = 1 if args.smoke else args.max_epochs
 
     print(f"[run] model={args.model} dataset={args.dataset} backbone={args.backbone} seed={args.seed}")
-    print(f"[run] device={device} smoke={args.smoke}")
+    print(f"[run] device={device} smoke={args.smoke} hp={ {k: v for k, v in hp.items() if k != 'model_kwargs'} } kwargs={hp['model_kwargs']}")
 
     num_classes = GLUE_NUM_CLASSES[args.dataset]
     loaders = build_glue_loaders(
         dataset_name=args.dataset,
         backbone_name=args.backbone,
-        batch_size=args.batch_size,
-        max_length=args.max_length,
+        batch_size=hp["batch_size"],
+        max_length=hp["max_length"],
         num_workers=0 if args.smoke else 2,
         pin_memory=device.type == "cuda",
         subset_train=subset_train,
@@ -108,13 +169,13 @@ def main(argv: list[str] | None = None) -> int:
         seed=args.seed,
     )
 
-    model = _build_model(args.model, args.backbone, num_classes, model_kwargs={})
+    model = _build_model(args.model, args.backbone, num_classes, hp["model_kwargs"])
 
     cfg = TrainConfig(
-        max_epochs=max_epochs,
-        lr=args.lr,
-        early_stop_patience=args.early_stop_patience,
-        early_stop_metric=args.early_stop_metric,
+        max_epochs=hp["max_epochs"],
+        lr=hp["lr"],
+        early_stop_patience=hp["early_stop_patience"],
+        early_stop_metric=hp["early_stop_metric"],
         amp_dtype="bfloat16" if device.type == "cuda" else "none",
     )
 
@@ -134,12 +195,13 @@ def main(argv: list[str] | None = None) -> int:
         "dataset": args.dataset,
         "backbone": args.backbone,
         "seed": args.seed,
-        "lr": args.lr,
-        "batch_size": args.batch_size,
-        "max_epochs": max_epochs,
-        "max_length": args.max_length,
-        "early_stop_patience": args.early_stop_patience,
-        "early_stop_metric": args.early_stop_metric,
+        "lr": hp["lr"],
+        "batch_size": hp["batch_size"],
+        "max_epochs": hp["max_epochs"],
+        "max_length": hp["max_length"],
+        "early_stop_patience": hp["early_stop_patience"],
+        "early_stop_metric": hp["early_stop_metric"],
+        "model_kwargs": hp["model_kwargs"],
         "smoke": args.smoke,
     }
     config_hash = _config_hash(resolved_config)

@@ -1,0 +1,3 @@
+# Linear concatenation of L/3, 2L/3, L hidden states, then linear projection.
+model: linear_concat
+model_kwargs: {}

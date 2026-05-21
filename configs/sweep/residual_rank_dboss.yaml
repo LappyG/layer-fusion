@@ -1,0 +1,12 @@
+# Novel-method hyperparameter sweep over (rank, d_boss) on SST-2 / roberta-base.
+# Per the fix plan: 5 ranks × 3 d_boss values × 3 seeds = 45 runs.
+# Read by experiments/run_sweep.py (Phase 3) to enumerate the grid.
+sweep_name: residual_rank_dboss
+base_model: residual_highway
+dataset: sst2
+backbone: roberta-base
+grid:
+  rank: [4, 8, 16, 32, 64]
+  d_boss: [128, 256, 512]
+seeds: [0, 1, 2]
+# Other fields inherit from configs/glue/sst2.yaml + configs/model/residual_highway.yaml

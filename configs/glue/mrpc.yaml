@@ -1,0 +1,10 @@
+# MRPC: Microsoft Research Paraphrase Corpus. 3.7k train / 408 dev.
+# Official GLUE metric is F1+accuracy averaged; we use F1 alone for early
+# stopping because the class distribution is skewed (~67% positive).
+dataset: mrpc
+num_classes: 2
+early_stop_metric: f1
+max_length: 128
+batch_size: 16   # small train set; smaller batch helps generalization
+lr: 2.0e-5
+max_epochs: 10

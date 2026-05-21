@@ -1,0 +1,9 @@
+# MNLI matched: 3-class entailment. 393k train / 9.8k dev_matched.
+# Largest GLUE split — early stop kicks in quickly.
+dataset: mnli
+num_classes: 3
+early_stop_metric: accuracy
+max_length: 128
+batch_size: 32
+lr: 2.0e-5
+max_epochs: 3

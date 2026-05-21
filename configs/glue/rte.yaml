@@ -1,0 +1,11 @@
+# RTE: Recognizing Textual Entailment. Only 2.5k train / 277 dev.
+# High variance across seeds — accuracy spans ~0.5 to ~0.85 depending on init.
+# Smaller batch + more epochs + patience helps.
+dataset: rte
+num_classes: 2
+early_stop_metric: accuracy
+max_length: 128
+batch_size: 16
+lr: 2.0e-5
+max_epochs: 20
+early_stop_patience: 5

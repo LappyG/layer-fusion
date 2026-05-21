@@ -1,0 +1,11 @@
+# MNLI mismatched: SAME training set as mnli.yaml; evaluated on dev_mismatched
+# instead of dev_matched. Same training run can be evaluated against both splits
+# if you swap dev loaders post-hoc; this config is here for the convenience of
+# launching a separate run that reports the mismatched dev metric directly.
+dataset: mnli_mm
+num_classes: 3
+early_stop_metric: accuracy
+max_length: 128
+batch_size: 32
+lr: 2.0e-5
+max_epochs: 3

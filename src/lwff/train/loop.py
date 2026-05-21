@@ -32,7 +32,7 @@ class TrainConfig:
     weight_decay: float = 0.01
     warmup_ratio: float = 0.06
     grad_clip: float = 1.0
-    amp_dtype: str = "bfloat16"  # 'bfloat16' (A100) | 'float16' (older GPUs) | 'none'
+    amp_dtype: str = "bfloat16"  # 'bfloat16' (A100) or 'none' (CPU/debug). fp16 unsupported on purpose.
     early_stop_patience: int = 3
     early_stop_metric: str = "accuracy"  # key into compute_classification_metrics output
     log_every_n_steps: int = 50
@@ -61,13 +61,14 @@ class RunResult:
 
 
 def _amp_dtype(name: str) -> torch.dtype | None:
+    """Resolve AMP autocast dtype. A100-bf16 only; no fp16 dynamic-loss-scaling path."""
     if name == "bfloat16":
         return torch.bfloat16
-    if name == "float16":
-        return torch.float16
     if name in ("none", "fp32", "float32"):
         return None
-    raise ValueError(f"Unknown amp_dtype {name!r}")
+    raise ValueError(
+        f"Unsupported amp_dtype {name!r}. Allowed: 'bfloat16' (A100) or 'none' (CPU/debug)."
+    )
 
 
 def _total_grad_norm(model: nn.Module) -> float:
@@ -110,9 +111,7 @@ def train_one_run(
     model = model.to(device)
     amp_dtype = _amp_dtype(config.amp_dtype)
     autocast_enabled = amp_dtype is not None and device.type == "cuda"
-    # GradScaler is only needed for fp16; bf16 does not require dynamic loss scaling.
-    use_scaler = autocast_enabled and amp_dtype == torch.float16
-    scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)
+    # bf16 has fp32-equivalent dynamic range — no GradScaler needed.
 
     optimizer = torch.optim.AdamW(
         [p for p in model.parameters() if p.requires_grad],
@@ -157,16 +156,9 @@ def train_one_run(
                 logits, _ = model(input_ids, attention_mask)
                 loss = criterion(logits, labels)
 
-            if use_scaler:
-                scaler.scale(loss).backward()
-                scaler.unscale_(optimizer)
-                nn.utils.clip_grad_norm_(model.parameters(), config.grad_clip)
-                scaler.step(optimizer)
-                scaler.update()
-            else:
-                loss.backward()
-                nn.utils.clip_grad_norm_(model.parameters(), config.grad_clip)
-                optimizer.step()
+            loss.backward()
+            nn.utils.clip_grad_norm_(model.parameters(), config.grad_clip)
+            optimizer.step()
             scheduler.step()
 
             epoch_loss_total += float(loss.item()) * input_ids.size(0)

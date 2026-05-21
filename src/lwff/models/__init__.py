@@ -13,7 +13,7 @@ from .layerdrop import LayerDropTransformer
 from .linear_concat import LinearConcatTransformer
 from .monolithic import MonolithicTransformer
 from .residual_highway import ResidualTensorFusedTransformer
-from .scalearn import ScaLearnTransformer
+from .scalearn import ScaLearnTransformer, ScaLearnUnfrozenTransformer
 from .weighted_pool import WeightedLayerPoolingTransformer
 
 # Stable identifiers used by configs and recorded in result JSONs.
@@ -23,6 +23,7 @@ MODEL_REGISTRY: dict[str, type[FusionModel]] = {
     "weighted_pool": WeightedLayerPoolingTransformer,
     "layerdrop": LayerDropTransformer,
     "scalearn": ScaLearnTransformer,
+    "scalearn_unfrozen": ScaLearnUnfrozenTransformer,
     "layer_attention_fusion": LayerAttentionFusionTransformer,
     "tensor_fused": TensorFusedTransformer,
     "residual_highway": ResidualTensorFusedTransformer,
@@ -47,6 +48,7 @@ __all__ = [
     "MonolithicTransformer",
     "ResidualTensorFusedTransformer",
     "ScaLearnTransformer",
+    "ScaLearnUnfrozenTransformer",
     "TensorFusedTransformer",
     "WeightedLayerPoolingTransformer",
     "get_model_class",

@@ -1,0 +1,3 @@
+# Softmax-weighted combination of 3 picked hidden states (ELMo-style, restricted to 3).
+model: weighted_pool
+model_kwargs: {}

@@ -1,0 +1,8 @@
+# Pure CP triadic tensor fusion (the 'collapse-prone' control condition).
+# rank=32, d_boss=512 are the legacy A100-large defaults. These hyperparameters
+# also feed the residual_highway config so the two share the same fusion module
+# size — apples-to-apples comparison.
+model: tensor_fused
+model_kwargs:
+  rank: 32
+  d_boss: 512

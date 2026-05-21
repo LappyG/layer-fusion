@@ -1,0 +1,8 @@
+# Parallel Residual Highway Tensor Fusion (the proposed novel method).
+# Same fusion size as tensor_fused.yaml so the only difference is the architecture,
+# not the parameter budget. gate_init=0.1 is the legacy initial value.
+model: residual_highway
+model_kwargs:
+  rank: 32
+  d_boss: 512
+  gate_init: 0.1

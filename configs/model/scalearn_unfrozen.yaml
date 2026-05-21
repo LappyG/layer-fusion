@@ -1,0 +1,5 @@
+# ScaLearn-unfrozen parity baseline: same architecture but the backbone trains too.
+# Disentangles "the layer-coefficients help" from "ScaLearn loses to full fine-tune".
+# Standard fine-tuning LR (the backbone has many more params than the coefficients).
+model: scalearn_unfrozen
+model_kwargs: {}

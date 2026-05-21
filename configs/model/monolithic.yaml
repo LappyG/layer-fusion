@@ -1,0 +1,3 @@
+# Monolithic baseline: classify from mean-pooled final encoder layer only.
+model: monolithic
+model_kwargs: {}

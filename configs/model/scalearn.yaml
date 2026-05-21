@@ -1,0 +1,7 @@
+# ScaLearn (Tian et al. 2024, TMLR) faithful: frozen backbone, only L+1 layer
+# scalar coefficients + classifier train. Much higher learning rate than fine-tuning
+# baselines because only ~150 parameters get gradient signal (the scalars dominate).
+model: scalearn
+model_kwargs: {}
+# Per-model LR override: ScaLearn (frozen) needs a higher LR than other baselines.
+lr: 1.0e-3

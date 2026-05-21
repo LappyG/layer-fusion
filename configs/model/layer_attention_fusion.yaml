@@ -1,0 +1,7 @@
+# LayerAttentionFusion (honest name; was 'AdapterFusion' in the legacy notebook).
+# Three per-layer bottleneck adapters + single-head attention keyed on the late layer.
+# This is NOT Pfeiffer et al. 2021 AdapterFusion — see src/lwff/models/adapter_fusion.py
+# docstring for why the rename was needed.
+model: layer_attention_fusion
+model_kwargs:
+  bottleneck: 64
