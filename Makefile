@@ -67,8 +67,9 @@ format:
 	$(PYTHON) -m ruff check --fix src/ experiments/ tests/
 
 clean:
-	find . -type d -name __pycache__ -prune -exec rm -rf {} +
-	rm -rf .pytest_cache .ruff_cache .mypy_cache build dist *.egg-info
+	find . -type d \( -name __pycache__ -o -name '*.egg-info' \) -not -path './venv/*' -prune -exec rm -rf {} +
+	find . -name .DS_Store -not -path './venv/*' -delete
+	rm -rf .pytest_cache .ruff_cache .mypy_cache build dist
 
 paper-check:
 	@# Verifies the LaTeX project is self-consistent without needing pdflatex.
