@@ -47,4 +47,19 @@ make test                   # unit tests for models, CKA, LayerDrop, gate-α
 make smoke                  # 1 epoch on 100 SST-2 examples for every model
 ```
 
-Only after all three pass should `experiments/run_train.py` be launched on the cluster.
+Or run all three at once: `make gate`.
+
+Only after the gate passes should `experiments/run_train.py` be launched on the cluster.
+
+## Run the pilot on Colab
+
+Single-file workflow:
+
+1. `make colab-notebook` — regenerates `Layer_Fusion_Pilot.ipynb` from current `src/`
+2. Upload `Layer_Fusion_Pilot.ipynb` to https://colab.research.google.com (File → Upload notebook)
+3. Runtime → Change runtime type → **A100 GPU**
+4. Run all cells
+
+The notebook bundles the entire `lwff` package (no GitHub clone needed), mounts Google Drive for resume-on-disconnect persistence, runs the 81-cell pilot, and prints the three decision criteria with pass/fail verdicts. Expected wall-clock: 7–8 hours on A100.
+
+Regenerate the notebook after any source change so it stays in sync.

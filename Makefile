@@ -9,7 +9,7 @@ SMOKE_MODELS ?= monolithic linear_concat weighted_pool layerdrop scalearn scalea
 SMOKE_BACKBONE ?= roberta-base
 SMOKE_DATASET ?= sst2
 
-.PHONY: help install install-dev test smoke gate lint format clean verify-no-simulation paper-check paper
+.PHONY: help install install-dev test smoke gate lint format clean verify-no-simulation paper-check paper colab-notebook
 
 help:
 	@echo "Targets:"
@@ -21,6 +21,7 @@ help:
 	@echo "  verify-no-simulation  Grep guard: no FAST_DRY_RUN code in src/ or experiments/"
 	@echo "  paper-check           Validate paper structure: sections exist + bib keys defined"
 	@echo "  paper                 Compile paper to PDF (requires pdflatex + bibtex)"
+	@echo "  colab-notebook        (Re)build Layer_Fusion_Pilot.ipynb from src/"
 	@echo "  lint                  Run ruff"
 	@echo "  format                Run black + ruff --fix"
 	@echo "  clean                 Remove __pycache__, .pytest_cache, build artifacts"
@@ -90,3 +91,8 @@ paper-check:
 paper:
 	@command -v pdflatex >/dev/null 2>&1 || { echo "pdflatex not installed. Install MacTeX/TeX Live."; exit 1; }
 	cd paper && pdflatex -interaction=nonstopmode main && bibtex main && pdflatex -interaction=nonstopmode main && pdflatex -interaction=nonstopmode main
+
+colab-notebook:
+	@# Rebuilds Layer_Fusion_Pilot.ipynb from current src/ — run this after any change
+	@# to model code, configs, or the training loop so the notebook stays in sync.
+	$(PYTHON) scripts/build_colab_notebook.py
