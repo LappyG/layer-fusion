@@ -20,8 +20,11 @@ env/
 # Jupyter
 .ipynb_checkpoints/
 
-# Run artifacts (created in Phase 3)
-results/
+# Run artifacts. We commit the colab-pilot snapshot for reproducibility but
+# gitignore any future training output so the repo doesn't bloat.
+results/*
+!results/colab-pilot/
+!results/colab-pilot/**
 *.ckpt
 *.pt
 wandb/
