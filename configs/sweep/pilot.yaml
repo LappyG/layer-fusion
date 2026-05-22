@@ -1,0 +1,41 @@
+# Pilot matrix — fits in ~7-8 A100-hours on Colab.
+#
+# Decision criteria the pilot must answer (see Phase-4 LIMITATIONS):
+#   1. CKA(L/3, L) for pure CP-triadic ≥ 0.9   → collapse hypothesis supported
+#   2. CKA(L/3, L) for Residual Highway < 0.85 → fix works
+#   3. ResidualHighway accuracy > LinearConcat with paired-bootstrap p < 0.01
+#
+# All three must be answerable from this matrix; if they don't all point the
+# same direction, the descope of the paper happens BEFORE more compute is spent.
+
+sweep_name: pilot
+backbone: roberta-base
+
+models:
+  - monolithic
+  - linear_concat
+  - weighted_pool
+  - layerdrop
+  - scalearn
+  - scalearn_unfrozen
+  - layer_attention_fusion
+  - tensor_fused
+  - residual_highway
+
+datasets:
+  - sst2   # ~5-10 min/run, well-understood, primary headline metric
+  - mrpc   # ~2-4 min/run, paraphrase, F1 instead of accuracy
+  - rte    # ~2-4 min/run, small dataset, tests low-resource behavior
+
+seeds: [0, 1, 2]
+
+# Cell count: 9 × 3 × 3 = 81
+# Expected wall-clock per dataset cell (9 models × 3 seeds = 27 runs):
+#   sst2: 2.5h-4.5h
+#   mrpc: 1h-1.8h
+#   rte:  1h-1.8h
+# Total: 4.5h-8.1h. Plus ~30min for CKA/SVD diagnostics on residual_highway + tensor_fused.
+
+notes: |
+  Deliberately omitted from pilot: QNLI, MNLI, roberta-large, the rank/d_boss sweep.
+  If pilot supports all three decision criteria, those become the next-tranche budget.

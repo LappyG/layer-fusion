@@ -39,6 +39,8 @@ import yaml
 from transformers import AutoModel
 
 from lwff.data.glue import GLUE_NUM_CLASSES, build_glue_loaders
+from lwff.eval.cka import cka_matrix
+from lwff.eval.svd import effective_rank, normalized_spectrum
 from lwff.models import get_model_class
 from lwff.train.loop import TrainConfig, train_one_run
 from lwff.train.seed import set_seed
@@ -66,6 +68,83 @@ def _build_model(model_name: str, backbone_name: str, num_classes: int, model_kw
     cls = get_model_class(model_name)
     backbone = AutoModel.from_pretrained(backbone_name)
     return cls(backbone, num_classes=num_classes, **model_kwargs)
+
+
+def _maybe_pool(x: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
+    """Token-mean-pool (B, N, D) -> (B, D) using the binary attention mask."""
+    mask = attention_mask.unsqueeze(-1).to(x.dtype).expand_as(x)
+    return (x * mask).sum(dim=1) / mask.sum(dim=1).clamp(min=1e-9)
+
+
+@torch.no_grad()
+def _compute_post_training_diagnostics(
+    model,
+    dev_loader,
+    device: torch.device,
+    max_examples: int = 2000,
+) -> dict:
+    """Compute CKA across (h_early, h_mid, h_late) and SVD spectra of CP/highway weights.
+
+    These two numbers (CKA for tensor_fused vs residual_highway; SVD effective rank
+    of CP factors) are the empirical measurements that test the collapse conjecture.
+    Without them the pilot has no signal on the most important claim of the paper.
+
+    Runs after the best-checkpoint state has been restored inside train_one_run, so
+    the diagnostics reflect the reported (best-dev-metric) checkpoint, not the final-
+    epoch checkpoint.
+    """
+    out: dict = {}
+    model.eval()
+
+    h_early_list: list[torch.Tensor] = []
+    h_mid_list: list[torch.Tensor] = []
+    h_late_list: list[torch.Tensor] = []
+    seen = 0
+    for batch in dev_loader:
+        if seen >= max_examples:
+            break
+        input_ids = batch["input_ids"].to(device, non_blocking=True)
+        attention_mask = batch["attention_mask"].to(device, non_blocking=True)
+        _, diag = model(input_ids, attention_mask)
+        h_late_list.append(_maybe_pool(diag["h_late"], attention_mask).float().cpu())
+        if "h_early" in diag and "h_mid" in diag:
+            h_early_list.append(_maybe_pool(diag["h_early"], attention_mask).float().cpu())
+            h_mid_list.append(_maybe_pool(diag["h_mid"], attention_mask).float().cpu())
+        seen += input_ids.size(0)
+
+    if h_early_list:
+        h_early_all = torch.cat(h_early_list, dim=0)[:max_examples]
+        h_mid_all = torch.cat(h_mid_list, dim=0)[:max_examples]
+        h_late_all = torch.cat(h_late_list, dim=0)[:max_examples]
+        if h_late_all.size(0) >= 4:  # HSIC1 requires n >= 4
+            M = cka_matrix([h_early_all, h_mid_all, h_late_all])
+            out["cka_matrix"] = M.tolist()
+            out["cka_early_late"] = float(M[0, 2])
+            out["cka_early_mid"] = float(M[0, 1])
+            out["cka_mid_late"] = float(M[1, 2])
+            out["cka_num_examples"] = int(h_late_all.size(0))
+
+    # SVD of CP factors (residual_highway and tensor_fused only) and the linear-highway
+    # projection (residual_highway only). Cheap — sub-second per matrix.
+    fusion = getattr(model, "fusion", None)
+    if fusion is not None:
+        for name in ("W_early", "W_mid", "W_late"):
+            W = getattr(fusion, name, None)
+            if W is not None:
+                spec = normalized_spectrum(W).tolist()
+                out[f"svd_spectrum_{name}"] = spec
+                out[f"effective_rank_{name}"] = effective_rank(W)
+    linear_highway = getattr(model, "linear_highway", None)
+    if linear_highway is not None:
+        out["svd_spectrum_linear_highway"] = normalized_spectrum(linear_highway.weight).tolist()
+        out["effective_rank_linear_highway"] = effective_rank(linear_highway.weight)
+
+    # Gate alpha if applicable
+    gate = getattr(model, "triadic_gate", None)
+    if gate is not None:
+        out["gate_alpha_final"] = float(gate.detach().item())
+
+    return out
 
 
 def _load_yaml(path: Path) -> dict[str, Any]:
@@ -190,6 +269,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     wall_clock = time.time() - t0
 
+    # Post-training diagnostics on the best-checkpoint model (restored inside train_one_run).
+    # Skipped under --smoke because the model has barely trained on 100 examples.
+    diagnostics: dict = {}
+    if not args.smoke:
+        try:
+            diagnostics = _compute_post_training_diagnostics(model, loaders.dev, device)
+            print(f"[run] diagnostics: cka_early_late={diagnostics.get('cka_early_late', 'NA')} "
+                  f"gate_alpha_final={diagnostics.get('gate_alpha_final', 'NA')}")
+        except Exception as e:
+            print(f"[run] WARNING: post-training diagnostics failed: {type(e).__name__}: {e}")
+
     resolved_config = {
         "model": args.model,
         "dataset": args.dataset,
@@ -219,6 +309,7 @@ def main(argv: list[str] | None = None) -> int:
         "history": [dataclasses.asdict(h) for h in result.history],
         "dev_predictions": result.dev_predictions,
         "dev_labels": result.dev_labels,
+        "diagnostics": diagnostics,
     }
 
     out_dir = Path(args.results_root) / sha / config_hash
