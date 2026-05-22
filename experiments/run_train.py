@@ -39,6 +39,7 @@ import yaml
 from transformers import AutoModel
 
 from lwff.data.glue import GLUE_NUM_CLASSES, build_glue_loaders
+from lwff.eval.attn_entropy import collect_attention_entropy
 from lwff.eval.cka import cka_matrix
 from lwff.eval.svd import effective_rank, normalized_spectrum
 from lwff.models import get_model_class
@@ -82,6 +83,8 @@ def _compute_post_training_diagnostics(
     dev_loader,
     device: torch.device,
     max_examples: int = 2000,
+    compute_attn_entropy: bool = False,
+    max_attn_batches: int = 256,
 ) -> dict:
     """Compute CKA across (h_early, h_mid, h_late) and SVD spectra of CP/highway weights.
 
@@ -92,6 +95,13 @@ def _compute_post_training_diagnostics(
     Runs after the best-checkpoint state has been restored inside train_one_run, so
     the diagnostics reflect the reported (best-dev-metric) checkpoint, not the final-
     epoch checkpoint.
+
+    Args:
+        compute_attn_entropy: if True, run a second pass with output_attentions=True
+            to collect per-batch Shannon entropy of the backbone's attention weights.
+            This is ~30 % slower per batch and adds ~2–5 min/model on A100; disabled
+            by default for the 81-cell pilot but enabled for the full Phase-3 sweep
+            via ``--attn-entropy``.
     """
     out: dict = {}
     model.eval()
@@ -143,6 +153,20 @@ def _compute_post_training_diagnostics(
     gate = getattr(model, "triadic_gate", None)
     if gate is not None:
         out["gate_alpha_final"] = float(gate.detach().item())
+
+    # Attention entropy — opt-in only (--attn-entropy flag) because output_attentions=True
+    # is significantly slower and storage-heavy for the 81-cell pilot. Enabled for the
+    # full Phase-3 sweep to produce the KDE plot in the paper.
+    if compute_attn_entropy:
+        try:
+            entropy_samples = collect_attention_entropy(
+                model, dev_loader, device, max_batches=max_attn_batches
+            )
+            out["attn_entropy_samples"] = entropy_samples
+            out["attn_entropy_mean"] = float(sum(entropy_samples) / len(entropy_samples))
+            out["attn_entropy_batches"] = len(entropy_samples)
+        except Exception as e:
+            out["attn_entropy_error"] = f"{type(e).__name__}: {e}"
 
     return out
 
@@ -223,6 +247,25 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="1 epoch on 100 train / 100 dev examples; no YAML loading.",
     )
+    parser.add_argument(
+        "--attn-entropy",
+        action="store_true",
+        default=False,
+        help=(
+            "Collect Shannon entropy of backbone attention weights post-training "
+            "(adds ~2-5 min/model on A100). Disabled by default for the 81-cell "
+            "pilot; enable for the full Phase-3 sweep."
+        ),
+    )
+    parser.add_argument(
+        "--save-checkpoint",
+        action="store_true",
+        default=False,
+        help=(
+            "Save best model state dict to results/<sha>/<hash>/checkpoint_best.pt. "
+            "~500 MB per run on disk. Disabled by default for Colab/Drive runs."
+        ),
+    )
     args = parser.parse_args(argv)
 
     set_seed(args.seed)
@@ -274,9 +317,18 @@ def main(argv: list[str] | None = None) -> int:
     diagnostics: dict = {}
     if not args.smoke:
         try:
-            diagnostics = _compute_post_training_diagnostics(model, loaders.dev, device)
-            print(f"[run] diagnostics: cka_early_late={diagnostics.get('cka_early_late', 'NA')} "
-                  f"gate_alpha_final={diagnostics.get('gate_alpha_final', 'NA')}")
+            diagnostics = _compute_post_training_diagnostics(
+                model,
+                loaders.dev,
+                device,
+                compute_attn_entropy=args.attn_entropy,
+            )
+            print(
+                f"[run] diagnostics: cka_early_late={diagnostics.get('cka_early_late', 'NA')} "
+                f"gate_alpha_final={diagnostics.get('gate_alpha_final', 'NA')}"
+                + (f" attn_entropy_mean={diagnostics['attn_entropy_mean']:.4f}"
+                   if "attn_entropy_mean" in diagnostics else "")
+            )
         except Exception as e:
             print(f"[run] WARNING: post-training diagnostics failed: {type(e).__name__}: {e}")
 
@@ -318,6 +370,15 @@ def main(argv: list[str] | None = None) -> int:
     with out_path.open("w") as f:
         json.dump(run_record, f, indent=2)
     print(f"[run] wrote {out_path}  best={result.best_dev_metrics}  wall={wall_clock:.1f}s")
+
+    # Optional checkpoint — off by default (Drive storage cost).
+    # Enable with --save-checkpoint for post-hoc diagnostic reruns.
+    if args.save_checkpoint:
+        ckpt_path = out_dir / "checkpoint_best.pt"
+        torch.save(model.state_dict(), ckpt_path)
+        size_mb = ckpt_path.stat().st_size / 1024 / 1024
+        print(f"[run] saved checkpoint {ckpt_path}  ({size_mb:.0f} MB)")
+
     return 0
 
 
