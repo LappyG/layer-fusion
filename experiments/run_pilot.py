@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
             continue
 
         cmd = [
-            args.python,
+            args.python, "-u",  # unbuffered so Colab shows output in real time
             str(REPO_ROOT / "experiments" / "run_train.py"),
             "--model", cell["model"],
             "--dataset", cell["dataset"],

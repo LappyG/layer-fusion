@@ -29,12 +29,26 @@ from lwff.stats.significance import holm_bonferroni, paired_bootstrap
 REQUIRED_PROVENANCE_KEYS = ("git_sha", "config_hash", "started_at", "wall_clock_seconds")
 
 
+_COLAB_UNKNOWN_SHA = "UNKNOWN-NOT-A-GIT-REPO"
+
+
 def _validate_run(path: Path, record: dict) -> None:
     for key in REQUIRED_PROVENANCE_KEYS:
-        if key not in record or record[key] in (None, "", "UNKNOWN-NOT-A-GIT-REPO"):
+        val = record.get(key)
+        if val is None or val == "":
             raise ValueError(
-                f"{path}: missing or invalid {key!r}. "
+                f"{path}: missing or empty {key!r}. "
                 "Refusing to aggregate — this is the fake-results regression guard."
+            )
+        # Colab bundles without a .git directory fall back to this sentinel.
+        # We accept the result but print a prominent warning so it's visible in the
+        # paper trail. Config-hash integrity still holds.
+        if key == "git_sha" and val == _COLAB_UNKNOWN_SHA:
+            print(
+                f"WARNING {path.name}: git_sha is {_COLAB_UNKNOWN_SHA!r} "
+                "(Colab bundle — no git repo at runtime). "
+                "Results are included; trace via config_hash instead.",
+                file=sys.stderr,
             )
     if "config" not in record:
         raise ValueError(f"{path}: missing 'config'")

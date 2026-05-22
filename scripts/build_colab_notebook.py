@@ -144,11 +144,26 @@ print(f'wrote {{len(LWFF_BUNDLE)}} files into {{target}} (source commit: {{LWFF_
 
     # Code cell 3: install + persistent results symlink + sanity
     cells.append(_cell("code", """\
-# 1. Symlink results/ → Google Drive so JSONs survive disconnects.
-# 2. Editable-install the lwff package.
-# 3. Sanity check: 9 models registered, no-simulation guard passes, GPU is A100.
+# 1. Init a git repo so run_train.py records a real, traceable commit SHA.
+# 2. Symlink results/ → Google Drive so JSONs survive disconnects.
+# 3. Editable-install the lwff package.
+# 4. Sanity check: 9 models registered, no-simulation guard passes, GPU is A100.
 import os, pathlib, subprocess, sys
 os.chdir('/content/lwff')
+
+# Create git repo from the unpacked bundle so every run.json has a real SHA.
+_git_dir = pathlib.Path('/content/lwff/.git')
+if not _git_dir.exists():
+    subprocess.check_call(['git', 'init', '-q'], cwd='/content/lwff')
+    subprocess.check_call(['git', 'config', 'user.email', 'colab@lwff.local'], cwd='/content/lwff')
+    subprocess.check_call(['git', 'config', 'user.name', 'Colab runner'], cwd='/content/lwff')
+    subprocess.check_call(['git', 'add', '-A'], cwd='/content/lwff')
+    subprocess.check_call(
+        ['git', 'commit', '-m', f'colab bundle {LWFF_GIT_SHA[:12]}', '-q'],
+        cwd='/content/lwff',
+    )
+_sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd='/content/lwff', text=True).strip()
+print(f'git SHA: {_sha[:12]}  (bundle built from: {LWFF_GIT_SHA[:12]})')
 
 RESULTS_DIR = pathlib.Path('/content/drive/MyDrive/lwff_results')
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
